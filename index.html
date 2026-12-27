@@ -122,7 +122,8 @@ async function gXls(){const F=gFilter(),T=gTot(F);
     Object.keys(h).forEach(c=>{const x=h[c],col=c.replace(/\d/g,'');if(c[0]!=='!'&&x.t==='n'&&!(n==='Mis ventas'&&col==='A'&&typeof r[+c.slice(1)-1][1]!=='number')&&!(n==='Por producto'&&col==='B')&&!(n==='Pedidos'))x.z='"$" #,##0'});
     XLSX.utils.book_append_sheet(wb,h,n)};
   const V=F.sales.slice().sort((a,b)=>(a.date||'').localeCompare(b.date||'')),sum=f=>V.reduce((t,v)=>t+f(v),0),
-    tc=R(sum(v=>v.cost)),tv=R(sum(v=>v.total)),tg=R(F.expenses.reduce((t,e)=>t+e.amount,0)),co=R(sum(cobrado));
+    tc=R(sum(v=>v.cost)),tv=R(sum(v=>v.total)),tg=R(F.expenses.reduce((t,e)=>t+e.amount,0)),co=R(sum(cobrado)),
+    K=S.config.stk||[],st=R(K.reduce((t,k)=>t+k.cost*k.qty,0));
   add('Mis ventas',[['MIS VENTAS Y GANANCIAS'],['Período: '+F.label],[],
     ['RESUMEN'],
     ['Lo que vendí',tv],
@@ -134,10 +135,16 @@ async function gXls(){const F=gFilter(),T=gTot(F);
     ['Lo que todavía me deben',tv-co],
     ['Ganancia que ya tengo asegurada',R(T.neta)],
     [],
+    ['MIS COMPRAS DE MERCADERÍA'],
+    ['Lo que compré y ya vendí',tc],
+    ['Lo que compré y tengo en stock',st],
+    ['TOTAL que compré',tc+st],
+    [],
     ['DETALLE: cada producto que vendí'],
     ['Producto','Lo compré a','Lo vendí a','Gano','Ya cobré','Me deben','Cliente','Fecha','Cuotas pagas']]
     .concat(V.map(v=>[v.pname||'(sin nombre)',R(v.cost),R(v.total),R(v.total-v.cost),R(cobrado(v)),R(v.total-cobrado(v)),v.client||'',(v.date||'').split('-').reverse().join('/'),v.paid+' de '+v.n]),
-    [['TOTAL (sin restar gastos)',tc,tv,tv-tc,co,tv-co]]),[36,16,16,14,14,14,22,12,14]);
+    [['TOTAL (sin restar gastos)',tc,tv,tv-tc,co,tv-co],[],['EN STOCK: comprado y sin vender'],['Producto (cantidad)','Lo compré a (total)']],
+    K.map(k=>[k.name+' (x'+k.qty+')',R(k.cost*k.qty)]),[['TOTAL en stock',st]]),[36,16,16,14,14,14,22,12,14]);
   add('Por producto',[['Producto','Cuántos vendí','Me costaron','Los vendí en','Gano']].concat(gProd(F).map(x=>[x.n,x.u,R(x.ing-x.gane),R(x.ing),R(x.gane)])),[36,14,16,16,14]);
   add('Gastos',[['Fecha','En qué gasté','Cuánto']].concat(F.expenses.map(e=>[(e.date||'').split('-').reverse().join('/'),e.desc,e.amount])),[12,36,14]);
   add('Pedidos',[['Producto que me pidieron','Cuántas veces']].concat(gPed(F)),[36,16]);
